@@ -1,0 +1,151 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0a0f17"><title>PULSE AI – 23 agenter</title>
+<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{color-scheme:dark;--c:#141c29;--l:#232f42;--m:#8b9bb3;--g:#25d18a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0 auto;max-width:640px;background:#0a0f17;color:#eef4fc;font:15px/1.45 -apple-system,system-ui,sans-serif;padding:0 14px calc(90px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:3;background:#0a0f17ee;backdrop-filter:blur(14px);padding:calc(14px + env(safe-area-inset-top)) 0 10px;font-size:22px;font-weight:800}
+.p{background:var(--c);border-radius:18px;padding:16px;margin-bottom:12px;overflow-x:auto}h2{font-size:15px;margin:0 0 10px}
+.hero{background:linear-gradient(135deg,#12372c,#152238)}#sum{font-size:14px;color:#c4d3e6}#big{font-size:36px;font-weight:800}
+button,select,input{background:#1d283a;color:#eef4fc;border:0;border-radius:12px;padding:12px 16px;font:600 16px system-ui}
+#stop{background:#5a1f2b;color:#ffb3bd}select{width:100%}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.a{background:var(--c);border-radius:14px;padding:12px;font-size:12px;color:var(--m)}.a b{display:block;color:#eef4fc;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:10px 4px;border-bottom:1px solid var(--l)}th{color:var(--m)}
+#log div{padding:10px 0;border-bottom:1px solid var(--l);font-size:13px}
+section{display:none}section.on{display:block}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;background:#111927f2;backdrop-filter:blur(14px);border-top:1px solid var(--l);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;max-width:160px;background:none;color:var(--m);font-size:12px;padding:6px}nav button span{display:block;font-size:20px}nav button.on{color:var(--g)}
+#lock{position:fixed;inset:0;z-index:9;background:#0a0f17;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center}#lock input,#lock button{width:260px}#lock button{background:var(--g);color:#052015}
+.row{display:flex;gap:8px;margin-top:8px}.mu{color:var(--m)}.m b{font-size:18px}.tfs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tfs div{border:1px solid var(--l);border-radius:12px;padding:10px;font-size:12px}.up{color:var(--g);border-color:#2f6b50!important}.down{color:#ff6b7c;border-color:#7a3541!important}
+.tpsl{padding:2px 20px;border:1px solid var(--l)}.tr{display:flex;align-items:center;gap:10px;padding:12px 0;font-size:18px;font-weight:600}.ti+.tr,.tr+.tr{border-top:1px solid var(--l)}.tr label{color:#c4d3e6}
+.tr .info{background:none;color:var(--m);padding:4px;font-size:18px;font-weight:400}.tr input{width:92px;margin-left:auto;text-align:right;padding:10px}.ti{font-size:13px;color:var(--m);padding:0 0 12px;margin:0}
+</style></head><body>
+<form id="lock"><h1>PULSE AI</h1><input id="pw" type="password" placeholder="Lösenord" required><button>Logga in</button><div id="err"></div></form>
+<header>PULSE AI</header>
+<section class="on" id="t0">
+<div class="p"><select id="sel" aria-label="Coin"><option>BTCUSDT</option></select><div class="row"><select id="tf" aria-label="Tidsram"></select><button id="upd">Uppdatera</button></div></div>
+<div class="g m"><div class="a">Senaste pris<b id="price">–</b></div><div class="a">24 h förändring<b id="change">–</b></div><div class="a">RSI 14<b id="rsi">–</b></div><div class="a">Volym 24 h<b id="vol">–</b></div></div>
+<div class="p" style="margin-top:12px"><div id="cs" class="mu">Laddar…</div><div id="chart" style="height:360px"></div></div>
+<div class="p tpsl">
+<div class="tr"><label for="auto">Automatiskt</label><input id="auto" type="checkbox" checked style="width:24px;height:24px;margin-left:auto;accent-color:var(--g)"></div>
+<p class="ti" id="lv"></p>
+<div class="tr"><label for="tp">Take Profit</label><button type="button" class="info" data-i="tpi" aria-label="Om Take Profit">ⓘ</button><input id="tp" type="number" inputmode="decimal" min="0.1" step="0.1" placeholder="Av"><span class="mu">%</span></div>
+<p class="ti" id="tpi" hidden>Säljer en låtsasposition när priset stigit så här många procent över köpkursen. I automatläget: dubbla Stop Loss-avståndet.</p>
+<div class="tr"><label for="sl">Stop Loss</label><button type="button" class="info" data-i="sli" aria-label="Om Stop Loss">ⓘ</button><input id="sl" type="number" inputmode="decimal" min="0.1" step="0.1" placeholder="2"><span class="mu">%</span></div>
+<p class="ti" id="sli" hidden>Säljer en låtsasposition när priset fallit så här många procent under köpkursen. I automatläget: två gånger den genomsnittliga candle-rörelsen, mellan 0,8 och 5 %.</p>
+</div>
+<div class="p"><h2 id="sig">Analyserar</h2><div id="sigtext" class="mu"></div></div></section>
+<section id="t1"><div class="p"><h2>Alla 15 tidsramar</h2><div id="scan" class="tfs">Analyserar…</div></div>
+<div class="p"><h2>Teknisk analys</h2><table id="ta"></table></div><div class="p"><h2>Observationer</h2><div id="obs" class="mu">Väntar på data…</div></div></section>
+<section id="t2"><div class="p hero"><div>Portföljvärde (låtsaspengar)</div><div id="big">–</div><div id="sum">Startar…</div><p><button id="stop">Nödstopp</button> <button id="reset">Nollställ</button> <button id="notify">Notiser</button></p></div>
+<div class="p"><h2>Strategier och positioner</h2><table id="tab"></table></div><h2>23 agenter</h2><div class="g" id="agents"></div><div class="p" style="margin-top:12px"><h2>Journal</h2><div id="log"></div></div></section>
+<nav><button class="on" data-t="0"><span>◉</span>Graf</button><button data-t="1"><span>≡</span>Analys</button><button data-t="2"><span>✦</span>Agenter</button></nav>
+<script>
+const $=i=>document.getElementById(i),COINS=['BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT','XRPUSDT'],TF='15m',FEE=.0015,STOP=.02,STRATS=[[9,21],[12,26],[20,50]];
+const NAMES=['Chef','Schemaläggare','Minne','Rapportör','Prisdata','Datakontroll','Coinurval','Teknisk analys','Marknadsläge','Nyheter','Sentiment','Strategi','Backtest','Walk-forward','Kritiker','Paper Trading','Risk','Portfölj','Order','Säkerhet','Övervakning','Journal','Kostnad'];
+const fresh=()=>({cash:10000,pos:{},log:[],fees:0,halt:false,day:'',dayStart:10000});
+let S=fresh();try{S=Object.assign(S,JSON.parse(localStorage.getItem('pulse23')||'{}'))}catch(e){}
+let D={},info={},status={},ws,lastMsg=0,chart,series,busy=false;
+let X={};try{X=JSON.parse(localStorage.getItem('pulse23tpsl'))||{}}catch(e){}
+for(const k of ['tp','sl']){if(X[k]>0)$(k).value=X[k];$(k).oninput=()=>{const v=parseFloat($(k).value);X[k]=v>0?v:null;keep()}}
+function keep(){try{localStorage.setItem('pulse23tpsl',JSON.stringify(X))}catch(e){}}
+$('auto').checked=X.auto!==false;$('auto').onchange=()=>{X.auto=$('auto').checked;keep();showLevels()}
+document.querySelectorAll('.info').forEach(b=>b.onclick=()=>$(b.dataset.i).hidden=!$(b.dataset.i).hidden);
+const set=(n,t)=>status[n]=t,save=()=>{try{localStorage.setItem('pulse23',JSON.stringify(S));set('Minne','Sparat '+new Date().toLocaleTimeString('sv-SE'))}catch(e){set('Minne','Kan inte spara i denna visning')}};
+function note(t){S.log.unshift(new Date().toLocaleString('sv-SE')+' · '+t);S.log=S.log.slice(0,100);set('Journal',S.log.length+' händelser');save();try{if(Notification.permission==='granted')new Notification('PULSE AI',{body:t})}catch(e){}}
+function ema(a,p){let k=2/(p+1),v=a[0];return a.map((x,i)=>v=i?x*k+v*(1-k):x)}
+function rsi(a,p=14){let g=0,l=0;for(let i=Math.max(1,a.length-p);i<a.length;i++){let d=a[i]-a[i-1];d>0?g+=d:l-=d}return l?100-100/(1+g/l):100}
+function backtest(c,[f,s],from,to){let cl=c.map(x=>x.close),F=ema(cl,f),L=ema(cl,s),eq=1,entry=0,n=0,w=0;
+ for(let i=Math.max(from,s);i<to;i++){const up=F[i]>L[i],was=F[i-1]>L[i-1];let exit=0;
+  if(entry){if(c[i].low<=entry*(1-STOP))exit=Math.min(c[i].open,entry*(1-STOP));else if(!up||i===to-1)exit=cl[i];
+   if(exit){const r=exit/entry-1-2*FEE;eq*=1+r;n++;if(r>0)w++;entry=0}}
+  else if(up&&!was&&i<to-1)entry=cl[i]}
+ return{ret:(eq-1)*100,n,w}}
+function research(s){const c=D[s],cut=Math.floor(c.length*.7);
+ const best=STRATS.map(p=>({p,train:backtest(c,p,0,cut)})).sort((a,b)=>b.train.ret-a.train.ret)[0];
+ best.test=backtest(c,best.p,cut,c.length);best.ok=best.train.ret>0&&best.test.ret>0&&best.test.n>=3;info[s]=best;
+ set('Strategi',STRATS.length+' EMA-strategier');set('Backtest','70 % historik testad');set('Walk-forward','30 % osedd data testad');
+ set('Kritiker',Object.values(info).filter(x=>x.ok).length+' godkända av '+Object.keys(info).length)}
+const price=s=>D[s]?.at(-1).close||S.pos[s]?.entry||0;
+const equity=()=>S.cash+Object.entries(S.pos).reduce((t,[s,p])=>t+p.qty*price(s),0);
+function levels(c){const a=c.slice(-15);let t=0;for(let i=1;i<a.length;i++)t+=Math.max(a[i].high-a[i].low,Math.abs(a[i].high-a[i-1].close),Math.abs(a[i].low-a[i-1].close));
+ const sl=Math.min(5,Math.max(.8,2*t/(a.length-1)/a.at(-1).close*100));return{sl:+sl.toFixed(1),tp:+(sl*2).toFixed(1)}}
+const isAuto=()=>X.auto!==false;
+function showLevels(){const a=isAuto();for(const k of ['tp','sl']){$(k).disabled=a;if(!a)$(k).value=X[k]>0?X[k]:''}
+ if(!a){$('lv').textContent='Manuellt: du väljer nivåerna själv.';return}
+ if(!V||!V.length){$('lv').textContent='Räknar ut nivåer…';return}
+ const l=levels(V),c=V.at(-1).close;$('tp').value=l.tp;$('sl').value=l.sl;$('lv').textContent=`Köp nu ger Take Profit ${fmt(c*(1+l.tp/100))} och Stop Loss ${fmt(c*(1-l.sl/100))}`}
+function close(s,why){const p=S.pos[s];if(!p)return;const v=p.qty*price(s),fee=v*FEE;S.cash+=v-fee;S.fees+=fee;delete S.pos[s];note(`SÄLJ ${s} (${why}), resultat ${(v-fee-p.cost).toFixed(2)} USDT`)}
+function risk(){const day=new Date().toDateString(),e=equity();if(S.day!==day){S.day=day;S.dayStart=e}
+ if(!S.halt&&e<S.dayStart*.95){S.halt=true;Object.keys(S.pos).forEach(s=>close(s,'nödstopp'));note('NÖDSTOPP: dagsförlust över 5 %')}
+ for(const s in S.pos){const c=price(s),q=S.pos[s],en=q.entry;if(isAuto()&&!q.sl&&D[s]){Object.assign(q,levels(D[s]));save()}
+  const sl=isAuto()?q.sl/100||STOP:X.sl>0?X.sl/100:STOP,tp=isAuto()?q.tp/100:X.tp/100;
+  if(c<=en*(1-sl))close(s,'stop loss');else if(tp>0&&c>=en*(1+tp))close(s,'take profit')}
+ set('Risk',S.halt?'STOPPAD':'OK · max 3 positioner')}
+function onClose(s){research(s);const c=D[s],cl=c.map(x=>x.close),b=info[s],F=ema(cl,b.p[0]),L=ema(cl,b.p[1]),n=cl.length-1,up=F[n]>L[n],r=rsi(cl);
+ set('Teknisk analys',`${s} RSI ${r.toFixed(0)}`);const move=(cl[n]/cl[n-96]-1)*100;set('Marknadsläge',`${s} ${move>2?'uppåt':move<-2?'nedåt':'sidledes'} 24 h`);
+ if(S.pos[s]){if(!up)close(s,'signal vände')}
+ else if(up&&F[n-1]<=L[n-1]&&b.ok&&r<70&&!S.halt&&Object.keys(S.pos).length<3){const cost=Math.min(equity()*.2,S.cash);if(cost>10){const fee=cost*FEE;S.pos[s]={entry:cl[n],qty:(cost-fee)/cl[n],cost,...levels(c)};S.cash-=cost;S.fees+=fee;note(`KÖP ${s} för ${cost.toFixed(2)} USDT`);set('Order','Senast: köp '+s)}}
+ save()}
+async function load(){if(busy)return;busy=true;try{for(const s of COINS){const r=await fetch(`https://api.binance.com/api/v3/klines?symbol=${s}&interval=${TF}&limit=1000`);if(!r.ok)throw Error(r.status);
+  D[s]=(await r.json()).map(k=>({time:k[0]/1000,open:+k[1],high:+k[2],low:+k[3],close:+k[4]}));research(s)}
+  let gaps=0;for(const s of COINS)D[s].forEach((x,i,a)=>{if(i&&x.time-a[i-1].time!==900)gaps++});set('Datakontroll',gaps+' luckor');set('Coinurval',COINS.length+' stora coins');set('Prisdata','Historik hämtad');connect()}
+ catch(e){set('Prisdata','FEL: '+e.message);set('Övervakning','Försöker igen')}busy=false;render()}
+function connect(){if(ws){ws.onmessage=null;ws.close()}lastMsg=Date.now();
+ ws=new WebSocket('wss://stream.binance.com:9443/stream?streams='+COINS.map(s=>s.toLowerCase()+'@kline_'+TF).join('/'));
+ ws.onmessage=ev=>{const k=JSON.parse(ev.data).data.k,a=D[k.s],c={time:k.t/1000,open:+k.o,high:+k.h,low:+k.l,close:+k.c};lastMsg=Date.now();
+  if(c.time-a.at(-1).time>900)return load();if(a.at(-1).time===c.time)a[a.length-1]=c;else{a.push(c);a.shift()}
+  set('Prisdata','LIVE '+new Date().toLocaleTimeString('sv-SE'));risk();if(k.x)onClose(k.s)}}
+function render(){const e=equity(),live=Date.now()-lastMsg<30000;
+ $('big').textContent=e.toFixed(2)+' USDT';$('sum').textContent=`Kontant ${S.cash.toFixed(2)} · Resultat ${(e-10000).toFixed(2)}${S.halt?' · STOPPAD':''}`;
+ $('stop').textContent=S.halt?'Starta igen':'Nödstopp';
+ set('Chef',S.halt?'Handel pausad':live?'Alla jobb igång':'Väntar på data');set('Schemaläggare','Kör var 2:a sekund');set('Övervakning',live?'Dataflöde OK':'Inget liveflöde');
+ set('Paper Trading','Värde '+e.toFixed(0));set('Portfölj',Object.keys(S.pos).length+' öppna');set('Kostnad',`Avgifter ${S.fees.toFixed(2)} USDT`);set('Säkerhet','Inga API-nycklar, inga riktiga order');
+ set('Nyheter','Ej aktiv: nyhetskälla saknas');set('Sentiment','Ej aktiv: datakälla saknas');set('Rapportör',`${S.log.length} händelser, ${(e-S.dayStart).toFixed(2)} idag`);status.Order??='Väntar på signal';status.Journal??=S.log.length+' händelser';status.Risk??='Väntar';
+ $('agents').innerHTML=NAMES.map((n,i)=>`<div class="a"><b>${i+1}. ${n}</b>${status[n]||'Väntar'}</div>`).join('');
+ $('tab').innerHTML='<tr><th>Coin</th><th>EMA</th><th>Test %</th><th>Status</th></tr>'+COINS.filter(s=>info[s]).map(s=>`<tr><td>${s.replace('USDT','')}</td><td>${info[s].p.join('/')}</td><td>${info[s].test.ret.toFixed(2)}</td><td>${S.pos[s]?'Äger':info[s].ok?'Godkänd':'Avvisad'}</td></tr>`).join('');
+ $('log').innerHTML=S.log.slice(0,20).map(x=>`<div>${x}</div>`).join('')||'Inga affärer än.'}
+let started=false;
+function start(){if(started)return;started=true;$('lock').remove();load();top100().then(view);setInterval(()=>{if(Date.now()-lastMsg>60000)load();render()},2000)}
+const TFS=['1m','3m','5m','15m','30m','1h','2h','4h','6h','8h','12h','1d','3d','1w','1M'];
+let V=[],vws,candles,e20s,e50s,vid=0,vlast=0,vload=false;
+const fmt=n=>n>=1000?n.toLocaleString('en-US',{maximumFractionDigits:2}):n>=1?n.toFixed(4):n.toPrecision(5);
+const api=async q=>{const r=await fetch('https://api.binance.com/api/v3/'+q);if(!r.ok)throw Error('Binance '+r.status);return r.json()};
+const bars=a=>a.map(k=>({time:k[0]/1000,open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]}));
+function judge(c){const a=c.map(x=>x.close),n=a.length-1,f=ema(a,20),l=ema(a,50),m12=ema(a,12),m26=ema(a,26),m=m12.map((x,i)=>x-m26[i]),h=m[n]-ema(m,9)[n],r=rsi(a);
+ const why=[a[n]>f[n]?'Pris över EMA20':'Pris under EMA20',f[n]>l[n]?'EMA20 över EMA50':'EMA20 under EMA50',h>0?'MACD positivt':'MACD negativt','RSI '+r.toFixed(0)];
+ const pts=(a[n]>f[n]?1:-1)+(f[n]>l[n]?1:-1)+(h>0?1:-1)+(r>55?1:r<45?-1:0);
+ return{d:pts>=2?'up':pts<=-2?'down':'',score:Math.min(88,Math.round(50+Math.abs(pts)*8+Math.min(10,Math.abs(r-50)/4))),why,r,h,f,l}}
+function analyse(){showLevels();const a=judge(V),n=V.length-1,c=V[n],last=V.slice(-31,-1),hi=Math.max(...last.map(x=>x.high)),lo=Math.min(...last.map(x=>x.low));
+ e20s.setData(V.map((x,i)=>({time:x.time,value:a.f[i]})));e50s.setData(V.map((x,i)=>({time:x.time,value:a.l[i]})));
+ $('price').textContent=fmt(c.close);$('rsi').textContent=a.r.toFixed(1);
+ $('sig').textContent=(a.d==='up'?'↑ Möjlig uppgång':a.d?'↓ Möjlig nedgång':'Avvakta')+' · '+a.score+'/100';$('sig').className=a.d;$('sigtext').textContent=a.why.join(' · ');
+ $('ta').innerHTML=[['EMA 20',fmt(a.f[n])],['EMA 50',fmt(a.l[n])],['MACD-histogram',a.h.toPrecision(3)],['Stöd / motstånd',fmt(lo)+' / '+fmt(hi)]].map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`).join('');
+ const body=Math.abs(c.close-c.open),range=c.high-c.low,avg=V.slice(-21,-1).reduce((t,x)=>t+x.volume,0)/20;
+ $('obs').innerHTML=[body<range*.1?'Doji-liknande candle: osäkerhet':'Inget tydligt candlestick-mönster',c.high>hi&&c.close<hi?'Möjligt falskt utbrott uppåt':c.low<lo&&c.close>lo?'Möjligt falskt utbrott nedåt':'Ingen falsk breakout',c.volume>avg*1.7?'Volymspik':'Ingen ovanlig volym'].join('<br>')}
+function marks(){const a=judge(V),m=[];for(let i=50;i<V.length;i++){const up=a.f[i]>a.l[i];if(up!==(a.f[i-1]>a.l[i-1]))m.push({time:V[i].time,position:up?'belowBar':'aboveBar',color:up?'#25d18a':'#ff6678',shape:up?'arrowUp':'arrowDown'})}candles.setMarkers(m)}
+function makeChart(){if(chart||!window.LightweightCharts)return;chart=LightweightCharts.createChart($('chart'),{autoSize:true,layout:{background:{color:'#141c29'},textColor:'#91a2b8'},grid:{vertLines:{color:'#1f2b3d'},horzLines:{color:'#1f2b3d'}},timeScale:{timeVisible:true}});candles=chart.addCandlestickSeries();e20s=chart.addLineSeries({color:'#6ca8ff',lineWidth:2});e50s=chart.addLineSeries({color:'#eab95b',lineWidth:2})}
+async function view(){const id=++vid,s=$('sel').value,tf=$('tf').value;vload=true;vlast=Date.now();if(vws){vws.onmessage=null;vws.close()}
+ $('cs').textContent='Hämtar…';$('scan').textContent='Analyserar…';
+ try{makeChart();if(!chart)throw Error('grafbiblioteket kunde inte laddas');
+  const [k,t]=await Promise.all([api(`klines?symbol=${s}&interval=${tf}&limit=250`),api('ticker/24hr?symbol='+s)]);if(id!==vid)return;
+  V=bars(k);const min=V.at(-1).close<1?.000001:.01;candles.applyOptions({priceFormat:{type:'price',precision:min<.01?6:2,minMove:min}});
+  candles.setData(V);analyse();marks();chart.timeScale().fitContent();
+  const tick=(P,q)=>{$('change').textContent=(+P).toFixed(2)+'%';$('change').className=+P<0?'down':'up';$('vol').textContent=(q/1e6).toFixed(1)+' M'};tick(t.priceChangePercent,t.quoteVolume);
+  const sl=s.toLowerCase();vws=new WebSocket(`wss://stream.binance.com:9443/stream?streams=${sl}@kline_${tf}/${sl}@ticker`);
+  vws.onmessage=ev=>{const d=JSON.parse(ev.data).data;vlast=Date.now();if(d.e==='24hrTicker')return tick(d.P,d.q);const x=d.k,c={time:x.t/1000,open:+x.o,high:+x.h,low:+x.l,close:+x.c,volume:+x.v};
+   if(V.at(-1).time===c.time)V[V.length-1]=c;else V.push(c);candles.update(c);analyse();if(x.x)marks();$('cs').textContent='● LIVE · '+tf+' · '+new Date().toLocaleTimeString('sv-SE')};
+  $('cs').textContent='Historik hämtad, väntar på liveflöde';
+  const out=await Promise.all(TFS.map(async f=>{try{const j=judge(bars(await api(`klines?symbol=${s}&interval=${f}&limit=100`)));return`<div class="${j.d}"><b>${f}</b><br>${j.d==='up'?'UPP ↑':j.d?'NER ↓':'VÄNTA'} ${j.score}</div>`}catch(e){return`<div><b>${f}</b><br>FEL</div>`}}));if(id===vid)$('scan').innerHTML=out.join('')}
+ catch(e){$('cs').textContent='Fel: '+e.message}if(id===vid)vload=false}
+async function top100(){try{const t=await api('ticker/24hr'),cur=$('sel').value,l=t.filter(x=>x.symbol.endsWith('USDT')&&+x.count>0&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(x.symbol)&&!/^(USDC|FDUSD|TUSD|EUR)USDT$/.test(x.symbol)).sort((a,b)=>b.quoteVolume-a.quoteVolume).slice(0,100);
+ $('sel').innerHTML=l.map(x=>`<option>${x.symbol}</option>`).join('');$('sel').value=cur;if(!$('sel').value)$('sel').selectedIndex=0}catch(e){}}
+$('tf').innerHTML=TFS.map(t=>`<option>${t}</option>`).join('');$('tf').value='15m';$('sel').onchange=$('tf').onchange=$('upd').onclick=view;
+setInterval(()=>{if(started&&!document.hidden&&!vload&&Date.now()-vlast>60000)view()},5000);
+$('stop').onclick=()=>{S.halt=!S.halt;if(S.halt){Object.keys(S.pos).forEach(s=>close(s,'nödstopp'))}else S.dayStart=equity();note(S.halt?'Nödstopp aktiverat':'Startad igen');render()};
+$('reset').onclick=()=>{if($('reset').textContent==='Nollställ'){$('reset').textContent='Tryck igen för att radera';return}S=fresh();save();$('reset').textContent='Nollställ';render()};
+$('notify').onclick=()=>{if(window.Notification)Notification.requestPermission();else $('notify').textContent='Notiser stöds inte här'};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,section').forEach(x=>x.classList.remove('on'));b.classList.add('on');$('t'+b.dataset.t).classList.add('on');scrollTo(0,0)});
+$('lock').onsubmit=e=>{e.preventDefault();$('pw').value==='Senay1324'?start():$('err').textContent='Fel lösenord'};
+document.addEventListener('visibilitychange',()=>{if(started&&!document.hidden){load();view()}});
+</script></body></html>
